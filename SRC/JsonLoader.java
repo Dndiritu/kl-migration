@@ -130,6 +130,13 @@ public class JsonLoader {
                     getString(job, "source"),
                     getString(job, "target")
                 ));
+
+            } else {
+                throw new IllegalArgumentException(
+                    "Unsupported job type '" + type +
+                    "' for job '" + name +
+                    "'. Supported types are CMD and FT."
+                );
             }
         }
 

@@ -1,0 +1,15 @@
+{
+  "machines": [],
+  "chains": [],
+  "jobs": [
+    {
+      "name": "KL_TEST_PYTHON_01",
+      "type": "PYTHON",
+      "chain": "",
+      "owner": "batchsvc",
+      "machine": "klx-app01",
+      "description": "Unsupported job type test",
+      "dependsOn": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+issue_type,job_name,detail
+BADLY_FORMATTED_NAME,,"Job name must contain uppercase letters, digits and underscores, starting with a letter"
+MISSING_DEPENDENCY,KL_EDI_IMPORT_02,References nonexistent job: KL_EDI_EXTRACT_01
+MISSING_OWNER,KL_EDI_LOAD_03,Job has no owner
+TYPE_SPECIFIC_PROBLEM,KL_EDI_VALIDATE_04,Command job has no command
+TYPE_SPECIFIC_PROBLEM,KL_EDI_PUBLISH_05,File transfer job has no target
+MISSING_DEPENDENCY,KL_STK_RECONCILE_02,References nonexistent job: KL_STK_SNAPSHOT_00
+BADLY_FORMATTED_NAME,kl stk export 04,"Job name must contain uppercase letters, digits and underscores, starting with a letter"
+UNDEFINED_MACHINE,KL_BILL_NOTIFY_03,Machine is missing or not declared: klx-app09
+UNDEFINED_CHAIN,KL_BILL_ARCHIVE_04,Chain is not declared: KL_BILLING_ARCHIVE
+DUPLICATE_NAME,KL_NOTIFY_05,Job name occurs 2 times
+INVALID_SCHEDULE,KL_CERT_WATCH,Invalid schedule days: mon-fry
+INVALID_SCHEDULE,KL_LOG_TRIM,Invalid 24-hour time: 25:30
+DEPENDENCY_CYCLE,KL_SUP_LOAD_01,Circular dependency detected: KL_SUP_PUBLISH_03 -> KL_SUP_CHECK_02 -> KL_SUP_LOAD_01 -> KL_SUP_PUBLISH_03
