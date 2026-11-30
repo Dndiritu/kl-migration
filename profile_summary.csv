@@ -1,0 +1,15 @@
+issue_type,job_name,detail
+MISSING_OWNER,KL_INV_TRANSFORM_03,Job has no assigned owner
+MISSING_OWNER,KL_WHS_TRANSFER_07,Job has no assigned owner
+MISSING_OWNER,KL_EDI_LOAD_04,Job has no assigned owner
+DUPLICATE_JOB_NAME,KL_ARC_TRANSFORM_03,Job name occurs 2 times
+DUPLICATE_JOB_NAME,KL_SHP_BACKUP_10,Job name occurs 2 times
+MISSING_COMMAND,KL_FIN_BACKUP_10,CMD job has no command path
+MISSING_COMMAND,KL_WHS_CHECK_14,CMD job has no command path
+MISSING_COMMAND,KL_ARC_AGGREGATE_11,CMD job has no command path
+MISSING_TARGET,KL_CUS_TRANSFER_07,FT job has no target path
+MISSING_TARGET,KL_EDI_IMPORT_13,FT job has no target path
+UNKNOWN_MACHINE,KL_ORD_BACKUP_10,Machine 'klx-app03' is not in the machine catalogue
+UNKNOWN_MACHINE,KL_CUS_AGGREGATE_11,Machine 'kwin-fs1' is not in the machine catalogue
+UNKNOWN_CHAIN,KL_WHS_EXPORT_12,Chain 'KL_WAREHOUSE_ELT' is not in the chain catalogue
+UNKNOWN_CHAIN,KL_PAY_AGGREGATE_11,Chain 'KL_PAYROLL' is not in the chain catalogue

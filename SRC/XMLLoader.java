@@ -281,14 +281,10 @@ public class XMLLoader {
 
             String name = element.getAttribute("name");
 
-            Element scheduleElement =
-                getFirstChild(element, "schedule");
-
-            String days =
-                scheduleElement.getAttribute("days");
-
-            String time =
-                scheduleElement.getAttribute("time");
+            // Chain schedules are stored as attributes
+            // in customer_export_v2.xml.
+            String days = element.getAttribute("days");
+            String time = element.getAttribute("time");
 
             schedules.add(
                 new Schedule(name, days, time)

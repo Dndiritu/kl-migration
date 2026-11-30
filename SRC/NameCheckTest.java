@@ -7,7 +7,16 @@ public class NameCheckTest {
             return false;
         }
 
-        for (int i = 0; i < name.length(); i++) {
+        // The first character must be an uppercase letter.
+        char firstCharacter = name.charAt(0);
+
+        if (firstCharacter < 'A' || firstCharacter > 'Z') {
+            return false;
+        }
+
+        // Remaining characters must be uppercase letters,
+        // digits, or underscores.
+        for (int i = 1; i < name.length(); i++) {
 
             char character = name.charAt(i);
 
@@ -33,7 +42,10 @@ public class NameCheckTest {
             "",
             "   ",
             "kl_orders_validate_02",
-            "KL_ORDERS_VALIDATE_02"
+            "KL_ORDERS_VALIDATE_02",
+            "1KL_ORDERS_02",
+            "_KL_ORDERS_02",
+            "KL_ORDERS_02"
         };
 
         System.out.println("========== NAME VALIDATION TEST ==========");

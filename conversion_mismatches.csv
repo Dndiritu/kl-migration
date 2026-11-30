@@ -11,8 +11,6 @@ Record Type,Record Name,Difference,Source Value,Converted Value
 "Record","KL_EDI_AGGREGATE_11","Parameters","PARTNER_ID=EDI-0042","PARTNER_ID=EDI-0024"
 "Record","KL_EDI_SUMMARY_15","Parameters","PARTNER_ID=EDI-0042",""
 "Record","KL_ARC_RECONCILE_05","Parameters","RETENTION_DAYS=30",""
-"Record","KL_REPORTING_WEEKLY","Chain schedule days","sun","daily"
-"Record","KL_SUPPLIER_EDI","Chain schedule time","00:30","12:30"
 "Chain","KL_WAREHOUSE_ELT","Additional chain","Missing","Present"
 "Chain","KL_PAYROLL","Additional chain","Missing","Present"
 "Record","KL_REPORTING_WEEKLY","Schedule days","sun","daily"

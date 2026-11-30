@@ -11,12 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 public class Validator {
-
-    private static final Pattern VALID_NAME =
-        Pattern.compile("[A-Z][A-Z0-9_]*");
 
     private static final List<String[]> issues = new ArrayList<>();
 
@@ -28,10 +24,11 @@ public class Validator {
 
         String reportFile = args.length > 1
             ? args[1]
-            : "validation_report_fixed.csv";
+            : "validation_report.csv";
 
         try {
-            // Load the XML export rather than the JSON export.
+
+            // Load the original XML export.
             XMLData data = XMLLoader.load(inputFile);
 
             issues.clear();
@@ -55,6 +52,7 @@ public class Validator {
 
             for (Map.Entry<String, Integer> entry :
                     issueCounts.entrySet()) {
+
                 System.out.println(
                     entry.getKey() + ": " + entry.getValue()
                 );
@@ -63,50 +61,112 @@ public class Validator {
             System.out.println("\nReport saved as: " + reportFile);
 
         } catch (XMLLoaderException | IOException e) {
+
             System.out.println("Validation failed: " + e.getMessage());
         }
     }
 
+    // Validate job names using loops and conditions only.
+    public static boolean isValidName(String name) {
+
+        if (name == null || name.length() == 0) {
+            return false;
+        }
+
+        // The first character must be an uppercase letter.
+        char firstCharacter = name.charAt(0);
+
+        if (firstCharacter < 'A' || firstCharacter > 'Z') {
+            return false;
+        }
+
+        // Remaining characters must be uppercase letters,
+        // digits, or underscores.
+        for (int i = 1; i < name.length(); i++) {
+
+            char character = name.charAt(i);
+
+            boolean uppercase =
+                character >= 'A' && character <= 'Z';
+
+            boolean digit =
+                character >= '0' && character <= '9';
+
+            boolean underscore = character == '_';
+
+            if (!uppercase && !digit && !underscore) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static void validate(XMLData data) {
+
+        // Clear previous findings.
+        issues.clear();
 
         List<Job> jobs = data.getJobs();
 
+        // Build registered chain names.
         Set<String> validChains = new HashSet<>();
+
         for (Chain chain : data.getChains()) {
             validChains.add(chain.getName());
         }
 
+        // Build registered machine names.
         Set<String> validMachines = new HashSet<>();
+
         for (Machine machine : data.getMachines()) {
             validMachines.add(machine.getName());
         }
 
+        // Identify independently scheduled jobs.
+        Set<String> standaloneScheduledJobs = new HashSet<>();
+
+        for (Schedule schedule : data.getSchedules()) {
+            standaloneScheduledJobs.add(schedule.getName());
+        }
+
+        // Build job-name registry and count occurrences.
         Set<String> validJobNames = new HashSet<>();
         Map<String, Integer> nameCounts = new HashMap<>();
 
         for (Job job : jobs) {
+
             if (job.getName() != null) {
+
                 validJobNames.add(job.getName());
-                nameCounts.merge(job.getName(), 1, Integer::sum);
+
+                nameCounts.merge(
+                    job.getName(),
+                    1,
+                    Integer::sum
+                );
             }
         }
 
-        // 1. Validate individual jobs
+        // 1. Validate individual jobs.
         for (Job job : jobs) {
 
             String name = job.getName();
 
-            // Check job name format
-            if (name == null || !VALID_NAME.matcher(name).matches()) {
+            // Check job name format.
+            if (!isValidName(name)) {
+
                 addIssue(
                     "BADLY_FORMATTED_NAME",
                     name,
-                    "Job name must contain uppercase letters, digits and underscores, starting with a letter"
+                    "Job name must contain uppercase letters, digits " +
+                    "and underscores, starting with a letter"
                 );
             }
 
-            // Check owner
+            // Check owner.
             if (job.getOwner() == null || job.getOwner().isBlank()) {
+
                 addIssue(
                     "MISSING_OWNER",
                     name,
@@ -114,19 +174,31 @@ public class Validator {
                 );
             }
 
-            // Check chain
-            if (job.getChain() == null ||
-                job.getChain().isBlank() ||
-                !validChains.contains(job.getChain())) {
+            // Check chain assignment.
+            String chain = job.getChain();
+
+            if (chain == null || chain.isBlank()) {
+
+                // Standalone jobs are allowed when independently scheduled.
+                if (!standaloneScheduledJobs.contains(name)) {
+
+                    addIssue(
+                        "MISSING_CHAIN",
+                        name,
+                        "Job has no chain assignment or standalone schedule"
+                    );
+                }
+
+            } else if (!validChains.contains(chain)) {
 
                 addIssue(
                     "UNDEFINED_CHAIN",
                     name,
-                    "Chain is missing or not declared: " + job.getChain()
+                    "Chain is not declared: " + chain
                 );
             }
 
-            // Check machine
+            // Check machine.
             if (job.getMachine() == null ||
                 job.getMachine().isBlank() ||
                 !validMachines.contains(job.getMachine())) {
@@ -134,14 +206,16 @@ public class Validator {
                 addIssue(
                     "UNDEFINED_MACHINE",
                     name,
-                    "Machine is missing or not declared: " + job.getMachine()
+                    "Machine is missing or not declared: " +
+                    job.getMachine()
                 );
             }
 
-            // Check dependencies
+            // Check dependencies.
             for (String dependency : job.getDependencies()) {
 
                 if (!validJobNames.contains(dependency)) {
+
                     addIssue(
                         "MISSING_DEPENDENCY",
                         name,
@@ -150,10 +224,11 @@ public class Validator {
                 }
             }
 
-            // Check type-specific requirements
+            // Check type-specific requirements.
             String typeProblem = job.getTypeSpecificProblem();
 
             if (typeProblem != null) {
+
                 addIssue(
                     "TYPE_SPECIFIC_PROBLEM",
                     name,
@@ -162,26 +237,31 @@ public class Validator {
             }
         }
 
-        // 2. Detect duplicate job names
-        for (Job job : jobs) {
+        // 2. Detect duplicate job names.
+        // Report each duplicated name only once.
+        for (Map.Entry<String, Integer> entry :
+                nameCounts.entrySet()) {
 
-            String name = job.getName();
+            String name = entry.getKey();
+            int count = entry.getValue();
 
-            if (name != null && nameCounts.get(name) > 1) {
+            if (count > 1) {
+
                 addIssue(
                     "DUPLICATE_NAME",
                     name,
-                    "Job name occurs " + nameCounts.get(name) + " times"
+                    "Job name occurs " + count + " times"
                 );
             }
         }
 
-        // 3. Validate schedules
+        // 3. Validate schedules.
         for (Schedule schedule : data.getSchedules()) {
 
             String problem = schedule.getValidationProblem();
 
             if (problem != null) {
+
                 addIssue(
                     "INVALID_SCHEDULE",
                     schedule.getName(),
@@ -190,24 +270,30 @@ public class Validator {
             }
         }
 
-        // 4. Detect dependency cycles
+        // 4. Detect dependency cycles.
         detectDependencyCycles(jobs);
     }
 
-    // Detect circular dependencies between jobs
+    // Detect circular dependencies between jobs.
     private static void detectDependencyCycles(List<Job> jobs) {
 
         Map<String, Job> uniqueJobs = new HashMap<>();
         Map<String, Integer> counts = new HashMap<>();
 
-        // Count job names
+        // Count job-name occurrences.
         for (Job job : jobs) {
+
             if (job.getName() != null) {
-                counts.merge(job.getName(), 1, Integer::sum);
+
+                counts.merge(
+                    job.getName(),
+                    1,
+                    Integer::sum
+                );
             }
         }
 
-        // Exclude ambiguous duplicate names
+        // Exclude ambiguous duplicate names.
         for (Job job : jobs) {
 
             String name = job.getName();
@@ -217,7 +303,7 @@ public class Validator {
             }
         }
 
-        // Build dependency graph
+        // Build dependency graph.
         Map<String, List<String>> graph = new HashMap<>();
 
         for (Job job : uniqueJobs.values()) {
@@ -253,7 +339,7 @@ public class Validator {
         }
     }
 
-    // Depth-first search to identify dependency cycles
+    // Depth-first search to identify dependency cycles.
     private static void visitDependency(
             String name,
             Map<String, List<String>> graph,
@@ -261,7 +347,7 @@ public class Validator {
             List<String> path,
             Set<String> reportedCycles) {
 
-        // 0 = unvisited, 1 = visiting, 2 = visited
+        // 0 = unvisited, 1 = visiting, 2 = visited.
         state.put(name, 1);
         path.add(name);
 
@@ -290,7 +376,7 @@ public class Validator {
 
                 cycle.add(dependency);
 
-                // Create a canonical key to avoid duplicate reports
+                // Create a canonical key to avoid duplicate reports.
                 List<String> sortedNames = new ArrayList<>(
                     cycle.subList(0, cycle.size() - 1)
                 );
@@ -315,7 +401,7 @@ public class Validator {
         state.put(name, 2);
     }
 
-    // Add an issue to the report
+    // Add an issue to the report.
     private static void addIssue(
             String issueType,
             String jobName,
@@ -328,7 +414,7 @@ public class Validator {
         });
     }
 
-    // Write findings to CSV
+    // Write findings to CSV.
     private static void writeReport(String fileName)
             throws IOException {
 
@@ -354,7 +440,7 @@ public class Validator {
         }
     }
 
-    // Escape values correctly for CSV
+    // Escape values correctly for CSV.
     private static String csvEscape(String value) {
 
         if (value.contains(",") ||

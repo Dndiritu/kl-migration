@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export customer="Kestrel Logistics" source="LegacySched" version="2">
+  <machines>
+    <machine name="klx-app01"/>
+    <machine name="klx-app02"/>
+    <machine name="klx-app03"/>
+  </machines>
+  <chains>
+    <chain name="KL_SUPPLIER_EDI" days="daily" time="06:00"/>
+    <chain name="KL_STOCK_CONTROL" days="mon-fri" time="22:00"/>
+    <chain name="KL_CUSTOMER_BILLING" days="mon-sat" time="01:00"/>
+  </chains>
+  <jobs>
+    <job name="KL_EDI_EXTRACT_01" type="CMD" chain="KL_SUPPLIER_EDI" owner="batchsvc" machine="klx-app01">
+      <command>/opt/kl/bin/edi_extract.sh</command>
+    </job>
+    <job name="KL_EDI_IMPORT_02" type="FT" chain="KL_SUPPLIER_EDI" owner="batchsvc" machine="klx-app01">
+      <source>/data/edi/in/</source>
+      <target>/data/edi/staging/</target>
+      <dependsOn condition="success">KL_EDI_EXTRACT_01</dependsOn>
+    </job>
+    <job name="KL_EDI_LOAD_03" type="CMD" chain="KL_SUPPLIER_EDI" owner="" machine="klx-app02">
+      <command>/opt/kl/bin/edi_load.sh</command>
+      <dependsOn condition="success">KL_EDI_IMPORT_02</dependsOn>
+    </job>
+    <job name="KL_EDI_VALIDATE_04" type="CMD" chain="KL_SUPPLIER_EDI" owner="batchsvc" machine="klx-app02">
+      <command></command>
+      <dependsOn condition="success">KL_EDI_LOAD_03</dependsOn>
+    </job>
+    <job name="KL_EDI_PUBLISH_05" type="FT" chain="KL_SUPPLIER_EDI" owner="batchsvc" machine="klx-app03">
+      <source>/data/edi/staging/</source>
+      <target></target>
+      <dependsOn condition="success">KL_EDI_VALIDATE_04</dependsOn>
+    </job>
+    <job name="KL_STK_COUNT_01" type="CMD" chain="KL_STOCK_CONTROL" owner="stockops" machine="klx-app01">
+      <command>/opt/kl/bin/stock_count.sh</command>
+    </job>
+    <job name="KL_STK_RECONCILE_02" type="CMD" chain="KL_STOCK_CONTROL" owner="stockops" machine="klx-app01">
+      <command>/opt/kl/bin/reconcile.sh</command>
+      <dependsOn condition="success">KL_STK_COUNT_01</dependsOn>
+      <dependsOn condition="success">KL_STK_SNAPSHOT_00</dependsOn>
+    </job>
+    <job name="KL_STK_REPORT_03" type="CMD" chain="KL_STOCK_CONTROL" owner="stockops" machine="klx-app03">
+      <command>/opt/kl/bin/stock_report.sh</command>
+      <parameter name="RETENTION_DAYS" value="30"/>
+      <dependsOn condition="success">KL_STK_RECONCILE_02</dependsOn>
+    </job>
+    <job name="kl stk export 04" type="CMD" chain="KL_STOCK_CONTROL" owner="stockops" machine="klx-app01">
+      <command>/opt/kl/bin/stock_export.sh</command>
+      <dependsOn condition="success">KL_STK_REPORT_03</dependsOn>
+    </job>
+    <job name="KL_BILL_RATE_01" type="CMD" chain="KL_CUSTOMER_BILLING" owner="billops" machine="klx-app02">
+      <command>/opt/kl/bin/rates.sh</command>
+    </job>
+    <job name="KL_BILL_INVOICE_02" type="CMD" chain="KL_CUSTOMER_BILLING" owner="billops" machine="klx-app02">
+      <command>/opt/kl/bin/invoice.sh</command>
+      <dependsOn condition="success">KL_BILL_RATE_01</dependsOn>
+    </job>
+    <job name="KL_BILL_NOTIFY_03" type="CMD" chain="KL_CUSTOMER_BILLING" owner="billops" machine="klx-app09">
+      <command>/opt/kl/bin/notify.sh</command>
+      <dependsOn condition="success">KL_BILL_INVOICE_02</dependsOn>
+    </job>
+    <job name="KL_BILL_ARCHIVE_04" type="CMD" chain="KL_BILLING_ARCHIVE" owner="billops" machine="klx-app01">
+      <command>/opt/kl/bin/archive.sh</command>
+      <dependsOn condition="success">KL_BILL_NOTIFY_03</dependsOn>
+    </job>
+    <job name="KL_SUP_LOAD_01" type="CMD" chain="" owner="batchsvc" machine="klx-app03">
+      <command>/opt/kl/bin/sup_load.sh</command>
+      <schedule days="daily" time="05:00"/>
+      <dependsOn condition="success">KL_SUP_PUBLISH_03</dependsOn>
+    </job>
+    <job name="KL_SUP_CHECK_02" type="CMD" chain="" owner="batchsvc" machine="klx-app03">
+      <command>/opt/kl/bin/sup_check.sh</command>
+      <schedule days="daily" time="05:30"/>
+      <dependsOn condition="success">KL_SUP_LOAD_01</dependsOn>
+    </job>
+    <job name="KL_SUP_PUBLISH_03" type="CMD" chain="" owner="batchsvc" machine="klx-app03">
+      <command>/opt/kl/bin/sup_publish.sh</command>
+      <schedule days="daily" time="06:30"/>
+      <dependsOn condition="success">KL_SUP_CHECK_02</dependsOn>
+    </job>
+    <job name="KL_NOTIFY_05" type="CMD" chain="" owner="batchsvc" machine="klx-app02">
+      <command>/opt/kl/bin/ping.sh</command>
+      <schedule days="daily" time="07:00"/>
+    </job>
+    <job name="KL_NOTIFY_05" type="CMD" chain="" owner="batchsvc" machine="klx-app02">
+      <command>/opt/kl/bin/ping.sh</command>
+      <schedule days="daily" time="07:00"/>
+    </job>
+    <job name="KL_CERT_WATCH" type="CMD" chain="" owner="batchsvc" machine="klx-app01">
+      <command>/opt/kl/bin/cert_watch.sh</command>
+      <schedule days="mon-fry" time="08:00"/>
+    </job>
+    <job name="KL_LOG_TRIM" type="CMD" chain="" owner="batchsvc" machine="klx-app01">
+      <command>/opt/kl/bin/log_trim.sh</command>
+      <schedule days="daily" time="25:30"/>
+    </job>
+  </jobs>
+</export>

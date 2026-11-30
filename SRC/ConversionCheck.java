@@ -6,9 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class ConversionCheck {
@@ -35,7 +37,9 @@ public class ConversionCheck {
 
             compareChains(
                 source.getChains(),
-                converted.getChains()
+                converted.getChains(),
+                source.getJobs(),
+                converted.getJobs()
             );
 
             compareSchedules(
@@ -280,13 +284,31 @@ public class ConversionCheck {
     // Compare chain definitions and job membership.
     private static void compareChains(
             List<Chain> sourceChains,
-            List<Chain> convertedChains) {
+            List<Chain> convertedChains,
+            List<Job> sourceJobs,
+            List<Job> convertedJobs) {
 
         Map<String, Chain> sourceMap =
             indexChains(sourceChains);
 
         Map<String, Chain> convertedMap =
             indexChains(convertedChains);
+
+        // Find job names present in both datasets.
+        // Missing and additional jobs are already reported
+        // by compareJobs(), so they are excluded here.
+        Set<String> commonJobNames = new HashSet<>();
+
+        Set<String> sourceJobNames = sourceJobs.stream()
+            .map(Job::getName)
+            .collect(Collectors.toSet());
+
+        Set<String> convertedJobNames = convertedJobs.stream()
+            .map(Job::getName)
+            .collect(Collectors.toSet());
+
+        commonJobNames.addAll(sourceJobNames);
+        commonJobNames.retainAll(convertedJobNames);
 
         for (Chain source : sourceChains) {
 
@@ -307,26 +329,13 @@ public class ConversionCheck {
                 continue;
             }
 
-            compareField(
-                name,
-                "Chain schedule days",
-                source.getDays(),
-                converted.getDays()
-            );
-
-            compareField(
-                name,
-                "Chain schedule time",
-                source.getTime(),
-                converted.getTime()
-            );
-
-            // Compare only jobs present in both chains.
+            // Compare chain membership, excluding jobs
+            // already reported as missing or additional.
             compareField(
                 name,
                 "Chain job membership",
-                commonChainJobNames(source, converted, true),
-                commonChainJobNames(source, converted, false)
+                chainJobNames(source, commonJobNames),
+                chainJobNames(converted, commonJobNames)
             );
         }
 
@@ -346,6 +355,20 @@ public class ConversionCheck {
         }
     }
 
+    // Return sorted job names belonging to a chain,
+    // including only jobs present in both datasets.
+    private static String chainJobNames(
+            Chain chain,
+            Set<String> commonJobNames) {
+
+        return chain.getJobs()
+            .stream()
+            .map(Job::getName)
+            .filter(commonJobNames::contains)
+            .sorted()
+            .collect(Collectors.joining("; "));
+    }
+
     private static Map<String, Chain> indexChains(
             List<Chain> chains) {
 
@@ -360,38 +383,6 @@ public class ConversionCheck {
         }
 
         return map;
-    }
-
-    // Return job names common to both chains.
-    // This avoids reporting missing jobs twice:
-    // once as a job mismatch and again as a chain mismatch.
-    private static String commonChainJobNames(
-            Chain first,
-            Chain second,
-            boolean sourceSide) {
-
-        List<String> firstNames = first.getJobs()
-            .stream()
-            .map(Job::getName)
-            .collect(Collectors.toList());
-
-        List<String> secondNames = second.getJobs()
-            .stream()
-            .map(Job::getName)
-            .collect(Collectors.toList());
-
-        List<String> common = new ArrayList<>();
-
-        for (String name : firstNames) {
-
-            if (secondNames.contains(name)) {
-                common.add(name);
-            }
-        }
-
-        return common.stream()
-            .sorted()
-            .collect(Collectors.joining("; "));
     }
 
     // Compare all schedules, including standalone job schedules.
@@ -424,6 +415,7 @@ public class ConversionCheck {
                 continue;
             }
 
+            // Schedule comparisons happen only here.
             compareField(
                 name,
                 "Schedule days",
