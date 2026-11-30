@@ -1,4 +1,7 @@
+
 public interface Checkable {
+
+    String getName();
 
     boolean isValid();
 

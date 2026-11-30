@@ -7,52 +7,63 @@ public class CheckableValidationTest {
 
         Checkable[] items = {
 
-            // CMD job with missing command
+            // Actual CMD job from customer_export.xml
+            // Defect: missing command
             new CommandJob(
                 "KL_FIN_BACKUP_10",
                 "KL_FINANCE_CLOSE",
-                "Finance",
-                "MACHINE_01",
-                "Finance backup",
-                List.of(),
+                "batchsvc",
+                "klx-app02",
+                "Backup step 10 for KL_FINANCE_CLOSE",
+                List.of("KL_FIN_CLEANUP_09"),
                 ""
             ),
 
-            // FT job with missing target
+            // Actual FT job from customer_export.xml
+            // Defect: missing target
             new FileTransferJob(
                 "KL_CUS_TRANSFER_07",
                 "KL_CUSTOMER_FEEDS",
-                "Customer",
-                "MACHINE_02",
-                "Customer file transfer",
-                List.of(),
-                "/data/customers.csv",
+                "batchsvc",
+                "klx-app01",
+                "Transfer step 7 for KL_CUSTOMER_FEEDS",
+                List.of("KL_CUS_NOTIFY_06!"),
+                "/data/cus/out/transfer_07.csv",
                 ""
             ),
 
-            // Invalid schedule: incorrect day
+            // Actual standalone schedule
+            // Defect: incorrect day
             new Schedule(
                 "KL_CERT_CHECK",
                 "mon-fry",
-                "08:00"
+                "07:00"
             ),
 
-            // Invalid schedule: incorrect time
+            // Actual standalone schedule
+            // Defect: invalid 24-hour time
             new Schedule(
                 "KL_LOG_ROTATE",
                 "daily",
                 "25:30"
             ),
 
-            // Valid CMD job
+            // Actual valid CMD job from customer_export.xml
             new CommandJob(
-                "KL_ORD_EXTRACT_01",
-                "KL_ORDERS_NIGHTLY",
-                "Operations",
-                "MACHINE_01",
-                "Extract orders",
-                List.of(),
-                "extract_orders"
+                "KL_CUS_REPORT_08",
+                "KL_CUSTOMER_FEEDS",
+                "batchsvc",
+                "klx-app02",
+                "Report step 8 for KL_CUSTOMER_FEEDS",
+                List.of("KL_CUS_TRANSFER_07"),
+                "/opt/kl/cus/report_08.sh"
+            ),
+
+            // Actual valid standalone schedule
+            new Schedule(
+                "KL_TEMP_CLEANUP",
+                "daily",
+                "12:00"
             )
         };
 
@@ -63,12 +74,15 @@ public class CheckableValidationTest {
             if (!item.isValid()) {
 
                 System.out.println(
-                    "INVALID: " + item.getValidationProblem()
+                    item.getName() + ": INVALID - " +
+                    item.getValidationProblem()
                 );
 
             } else {
 
-                System.out.println("VALID");
+                System.out.println(
+                    item.getName() + ": VALID"
+                );
             }
         }
     }
